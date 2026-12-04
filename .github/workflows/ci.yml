@@ -37,6 +37,7 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v7
+      - run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/ci_setup.sql
       - run: psql "$DATABASE_URL" -f supabase/schema.sql 2>&1 | tee schema.log
       - run: if grep ERROR schema.log; then exit 1; fi
       - run: psql "$DATABASE_URL" -H -c '\dt' >> $GITHUB_STEP_SUMMARY
