@@ -43,6 +43,9 @@ export async function createRoom(params: CreateRoomParams) {
 
 export async function joinRoom(code: string) {
   const guestId = getOrCreateGuestId();
+  const { error: joinError } = await supabase.rpc("join_room", { code, user_id: guestId });
+  if (joinError) throw joinError;
+
   const { data: room, error } = await supabase
     .from("rooms")
     .select("*")
@@ -50,14 +53,7 @@ export async function joinRoom(code: string) {
     .single();
 
   if (error || !room) throw new Error("ROOM_NOT_FOUND");
-
-  if (room.host_id !== guestId && !room.guest_id) {
-    const { error: updateError } = await supabase
-      .from("rooms")
-      .update({ guest_id: guestId, status: "active" })
-      .eq("id", room.id);
-    if (updateError) throw updateError;
-  }
+  if (room.host_id !== guestId && room.guest_id !== guestId) throw new Error("ROOM_FULL");
 
   return { room, guestId };
 }

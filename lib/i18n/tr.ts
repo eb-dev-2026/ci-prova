@@ -51,6 +51,7 @@ const tr: Dictionary = {
     invalidCode: "Lütfen 4 haneli oda kodunu girin.",
     joinFailed: "Odaya katılınamadı.",
     roomNotFound: "Oda bulunamadı. Kodu kontrol edin veya yeni bir oda oluşturun.",
+    roomFull: "Bu oda dolu.",
     contentFailed: "İçerik yüklenemedi.",
   },
 };

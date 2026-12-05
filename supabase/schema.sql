@@ -44,6 +44,11 @@ create or replace function swipe_and_match(room_id uuid, user_id text, media_id 
     select exists (select 1 from m);
 $$;
 
+create or replace function join_room(code text, user_id text) returns setof rooms language sql as $$
+    update rooms set guest_id = $2, status = 'active'
+    where code = $1 and guest_id is null and host_id <> $2 returning *;
+$$;
+
 create table if not exists user_preferences (
   user_id uuid primary key references auth.users(id) on delete cascade,
   preferred_genres integer[] default '{}',
