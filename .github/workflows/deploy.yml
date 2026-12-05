@@ -1,7 +1,7 @@
 name: Deploy
 on:
   push:
-    branches: [main]
+    branches: ["ci-test/deploy-main"]
 
 permissions:
   contents: read
@@ -12,12 +12,33 @@ jobs:
   migrate:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s
     steps:
       - uses: actions/checkout@v7
       - uses: supabase/setup-cli@v3
+      - name: REHEARSAL ONLY - put the throwaway database into production's state
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/ci_setup.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261201000000_baseline.sql
+          supabase migration list --remote "$DATABASE_URL"
+          supabase db push --dry-run --remote "$DATABASE_URL"
+          supabase migration repair --status applied 20261201000000 --remote "$DATABASE_URL" --yes
+          supabase migration list --remote "$DATABASE_URL"
+          supabase db push --dry-run --remote "$DATABASE_URL"
       - run: supabase db push --remote "$DATABASE_URL" --yes
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      - name: REHEARSAL ONLY - check
+        run: psql postgres://postgres:postgres@localhost:5432/postgres -c '\di swipes*' -c "select version, name from supabase_migrations.schema_migrations"
 
   deploy:
     needs: migrate
@@ -29,6 +50,15 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
     steps:
       - uses: actions/checkout@v7
-      - run: npx vercel pull --yes --environment=production --token=$VERCEL_TOKEN
-      - run: npx vercel build --prod --token=$VERCEL_TOKEN
-      - run: npx vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
+      - run: echo npx vercel pull --yes --environment=production --token=$VERCEL_TOKEN
+      - run: echo npx vercel build --prod --token=$VERCEL_TOKEN
+      - run: echo npx vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
+
+  broken-start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v3
+      - run: printf 'create index swipes_x on swipes (room_id);\nalter table swipes add column oops int references nowhere(id);\n' > supabase/migrations/20261207000000_broken.sql
+      - run: supabase start
