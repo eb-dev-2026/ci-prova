@@ -8,6 +8,7 @@ import MatchModal from "@/components/MatchModal";
 import { fetchDeck, fetchTrailerKey, type MediaItem } from "@/lib/tmdb";
 import {
   getOrCreateGuestId,
+  getRoom,
   joinRoom,
   recordSwipe,
   subscribeToRoom,
@@ -79,7 +80,13 @@ export default function RoomPage() {
           setWaitingForGuest(!payload.new.guest_id && payload.new.host_id === userId);
         }
       )
-      .subscribe();
+      .subscribe(async (status) => {
+        if (status !== "SUBSCRIBED") return;
+        const fresh = await getRoom(room.id);
+        if (!fresh) return;
+        setRoom(fresh);
+        setWaitingForGuest(!fresh.guest_id && fresh.host_id === userId)
+      });
 
     const unsubscribe = subscribeToRoom(
       room.id,

@@ -62,6 +62,11 @@ export async function joinRoom(code: string) {
   return { room, guestId };
 }
 
+export async function getRoom(id: string) {
+  const { data } = await supabase.from("rooms").select("*").eq("id", id).single();
+  return data;
+}
+
 export async function recordSwipe(params: {
   roomId: string;
   userId: string;
