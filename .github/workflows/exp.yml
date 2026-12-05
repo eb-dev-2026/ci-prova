@@ -21,30 +21,33 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+      - run: supabase --version
       - name: simulate production (schema applied by hand)
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/ci_setup.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261201000000_baseline.sql
       - name: S1 list before
-        run: supabase migration list --db-url "$DATABASE_URL" || echo "EXIT $?"
+        run: supabase migration list --remote "$DATABASE_URL" || echo "EXIT $?"
       - name: S2 dry run
-        run: supabase db push --db-url "$DATABASE_URL" --dry-run || echo "EXIT $?"
+        run: supabase db push --remote "$DATABASE_URL" --dry-run || echo "EXIT $?"
       - name: S3 push without baseline
-        run: supabase db push --db-url "$DATABASE_URL" || echo "EXIT $?"
+        run: supabase db push --remote "$DATABASE_URL" --yes || echo "EXIT $?"
       - name: S3b state after failed push
         run: |
           psql "$DATABASE_URL" -c "select * from supabase_migrations.schema_migrations" || true
           psql "$DATABASE_URL" -c '\di swipes*'
       - name: S4 repair
-        run: supabase migration repair --status applied 20261201000000 --db-url "$DATABASE_URL" || echo "EXIT $?"
+        run: supabase migration repair --status applied 20261201000000 --remote "$DATABASE_URL" --yes || echo "EXIT $?"
       - name: S5 list after repair
-        run: supabase migration list --db-url "$DATABASE_URL" || echo "EXIT $?"
+        run: supabase migration list --remote "$DATABASE_URL" || echo "EXIT $?"
       - name: S6 dry run after repair
-        run: supabase db push --db-url "$DATABASE_URL" --dry-run || echo "EXIT $?"
+        run: supabase db push --remote "$DATABASE_URL" --dry-run || echo "EXIT $?"
       - name: S7 push
-        run: supabase db push --db-url "$DATABASE_URL" || echo "EXIT $?"
+        run: supabase db push --remote "$DATABASE_URL" --yes || echo "EXIT $?"
       - name: S8 push again
-        run: supabase db push --db-url "$DATABASE_URL" || echo "EXIT $?"
+        run: supabase db push --remote "$DATABASE_URL" --yes || echo "EXIT $?"
       - name: S9 state
         run: |
           psql "$DATABASE_URL" -c "select version, name from supabase_migrations.schema_migrations"
@@ -52,16 +55,15 @@ jobs:
       - name: S10 broken migration
         run: |
           printf 'create index swipes_x on swipes (room_id);\nalter table swipes add column oops int references nowhere(id);\n' > supabase/migrations/20261206000000_broken.sql
-          supabase db push --db-url "$DATABASE_URL" || echo "EXIT $?"
+          supabase db push --remote "$DATABASE_URL" --yes || echo "EXIT $?"
           psql "$DATABASE_URL" -c "select version, name from supabase_migrations.schema_migrations"
           psql "$DATABASE_URL" -c '\di swipes*'
-  stack:
+  migrate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: supabase/setup-cli@v3
-      - run: supabase start -x studio,imgproxy,storage-api,edge-runtime,logflare,vector,postgres-meta,mailpit,supavisor
-      - run: psql postgres://postgres:postgres@127.0.0.1:54322/postgres -c '\dt' -c '\di swipes*' -c "select version, name from supabase_migrations.schema_migrations"
-      - run: supabase migration list --local || echo "EXIT $?"
-      - run: supabase db push --db-url postgres://postgres:postgres@127.0.0.1:54322/postgres || echo "EXIT $?"
+      - run: exit 1
+  deploy:
+    needs: migrate
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo deployed
