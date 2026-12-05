@@ -29,9 +29,9 @@ jobs:
         run: |
           FRESH="${DB_URL%/*}/fresh"
           psql "$DB_URL" -c "create database fresh"
-          psql "$FRESH" -v ON_ERROR_STOP=1 -c "create publication supabase_realtime"
+          psql "$FRESH" -v ON_ERROR_STOP=1 -c "create schema auth; create table auth.users (id uuid primary key); create function auth.uid() returns uuid language sql as 'select null::uuid'; create publication supabase_realtime"
           psql "$FRESH" -v ON_ERROR_STOP=1 -f supabase/schema.sql
-          Q="select 'policy', tablename, policyname, cmd, qual, with_check from pg_policies where schemaname = 'public' union all select 'function', p.proname, pg_get_function_identity_arguments(p.oid), p.prosecdef::text, md5(regexp_replace(p.prosrc, '\\s+', ' ', 'g')), array_to_string(p.proacl, ',') from pg_proc p where p.pronamespace = 'public'::regnamespace union all select 'index', tablename, indexname, '', indexdef, '' from pg_indexes where schemaname = 'public' order by 1, 2, 3"
+          Q="select 'policy', tablename, policyname, cmd, qual, with_check from pg_policies where schemaname = 'public' union all select 'function', p.proname, pg_get_function_identity_arguments(p.oid), p.prosecdef::text, md5(regexp_replace(p.prosrc, '\\s+', ' ', 'g')), has_function_privilege('anon', p.oid, 'execute')::text || has_function_privilege('authenticated', p.oid, 'execute')::text from pg_proc p where p.pronamespace = 'public'::regnamespace union all select 'index', tablename, indexname, '', indexdef, '' from pg_indexes where schemaname = 'public' order by 1, 2, 3"
           psql "$DB_URL" -X -A -t -c "$Q" > /tmp/upgraded.txt
           psql "$FRESH" -X -A -t -c "$Q" > /tmp/fresh.txt
           cat /tmp/upgraded.txt
