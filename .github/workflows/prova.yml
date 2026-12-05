@@ -1,0 +1,36 @@
+name: prova
+on:
+  push:
+    branches: ["prova/**"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase start --workdir .prova -x studio,imgproxy,storage-api,edge-runtime,logflare,vector,postgres-meta,supavisor,mailpit
+      - run: supabase status --workdir .prova -o env | tee /dev/stderr | grep -E '^(API_URL|ANON_KEY|DB_URL)=' | tr -d '"' >> $GITHUB_ENV
+      - run: |
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
+          for f in supabase/migrations/*.sql; do psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$f"; done
+          psql "$DB_URL" -c "insert into rooms (code, host_id) values ('9999', 'user-a')"
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.ANON_KEY }}
+      - run: npm i --no-save @playwright/test && npx playwright install --with-deps chromium
+      - run: (npm start > app.log 2>&1 &) && npx wait-on -t 30000 http://localhost:3000
+      - run: npx playwright test -c .prova/playwright.config.ts ${{ vars.NONE }}
+      - if: always()
+        run: tail -50 app.log || true
