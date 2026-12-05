@@ -69,7 +69,7 @@ export async function recordSwipe(params: {
   mediaType: MediaType;
   direction: "like" | "pass";
 }) {
-  const { error } = await supabase.from("swipes").insert({
+  const { data, error } = await supabase.rpc("swipe_and_match", {
     room_id: params.roomId,
     user_id: params.userId,
     media_id: params.mediaId,
@@ -77,36 +77,7 @@ export async function recordSwipe(params: {
     direction: params.direction,
   });
   if (error) throw error;
-}
-
-export async function checkAndCreateMatch(params: {
-  roomId: string;
-  userId: string;
-  otherUserId: string;
-  mediaId: number;
-  mediaType: MediaType;
-}): Promise<boolean> {
-  const { data: otherLikes, error } = await supabase
-    .from("swipes")
-    .select("*")
-    .eq("room_id", params.roomId)
-    .eq("user_id", params.otherUserId)
-    .eq("media_id", params.mediaId)
-    .eq("direction", "like")
-    .limit(1);
-
-  if (error) throw error;
-  if (!otherLikes || otherLikes.length === 0) return false;
-
-  const { error: matchError } = await supabase.from("matches").insert({
-    room_id: params.roomId,
-    user1_id: params.userId,
-    user2_id: params.otherUserId,
-    media_id: params.mediaId,
-    media_type: params.mediaType,
-  });
-  if (matchError) throw matchError;
-  return true;
+  return data as boolean;
 }
 
 export function subscribeToRoom(
