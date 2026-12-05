@@ -8,7 +8,6 @@ import MatchModal from "@/components/MatchModal";
 import { fetchDeck, fetchTrailerKey, type MediaItem } from "@/lib/tmdb";
 import {
   getMatches,
-  getOrCreateGuestId,
   getRoom,
   joinRoom,
   recordSwipe,
@@ -36,19 +35,19 @@ export default function RoomPage() {
   deckRef.current = deck;
 
   useEffect(() => {
-    const id = getOrCreateGuestId();
-    setUserId(id);
-
     async function load() {
       let data: any;
+      let id: string;
       try {
         const result = await joinRoom(code);
         data = result.room;
+        id = result.guestId;
       } catch (e: any) {
         setError(e.message === "ROOM_FULL" ? t("errors.roomFull") : e.message === "ROOM_NOT_FOUND" ? t("errors.roomNotFound") : e.message ?? t("errors.roomNotFound"));
         setLoading(false);
         return;
       }
+      setUserId(id);
       setRoom(data);
       setWaitingForGuest(!data.guest_id && data.host_id === id);
 
@@ -125,7 +124,6 @@ export default function RoomPage() {
     try {
       const matched = await recordSwipe({
         roomId: room.id,
-        userId,
         mediaId: item.id,
         mediaType: item.media_type,
         direction,

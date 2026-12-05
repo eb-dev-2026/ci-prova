@@ -19,7 +19,10 @@ export async function createRoom(page: Page): Promise<string> {
 
 export const like = (page: Page) => page.getByRole("button", { name: "Like" });
 export const userId = (page: Page) =>
-  page.evaluate(() => localStorage.getItem("watchmatch_guest_id"));
+  page.evaluate(() => {
+    const k = Object.keys(localStorage).find((k) => k.endsWith("-auth-token"));
+    return k ? JSON.parse(localStorage.getItem(k)!).user.id : localStorage.getItem("watchmatch_guest_id");
+  });
 
 // A realtime connection the test can cut and restore, like a dropped network.
 export async function cuttable(page: Page) {

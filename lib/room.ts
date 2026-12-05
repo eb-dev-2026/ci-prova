@@ -5,14 +5,12 @@ export function generateRoomCode(): string {
   return String(Math.floor(1000 + Math.random() * 9000));
 }
 
-export function getOrCreateGuestId(): string {
-  if (typeof window === "undefined") return "server";
-  let id = localStorage.getItem("watchmatch_guest_id");
-  if (!id) {
-    id = crypto.randomUUID();
-    localStorage.setItem("watchmatch_guest_id", id);
-  }
-  return id;
+export async function getUserId(): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  if (data.session) return data.session.user.id;
+  const { data: signIn, error } = await supabase.auth.signInAnonymously();
+  if (error || !signIn.user) throw error ?? new Error("SIGN_IN_FAILED");
+  return signIn.user.id;
 }
 
 export interface CreateRoomParams {
@@ -22,7 +20,7 @@ export interface CreateRoomParams {
 }
 
 export async function createRoom(params: CreateRoomParams) {
-  const hostId = getOrCreateGuestId();
+  const hostId = await getUserId();
   const code = generateRoomCode();
   const { data, error } = await supabase
     .from("rooms")
@@ -42,8 +40,8 @@ export async function createRoom(params: CreateRoomParams) {
 }
 
 export async function joinRoom(code: string) {
-  const guestId = getOrCreateGuestId();
-  const { error: joinError } = await supabase.rpc("join_room", { code, user_id: guestId });
+  const guestId = await getUserId();
+  const { error: joinError } = await supabase.rpc("join_room", { code });
   if (joinError) throw joinError;
 
   const { data: room, error } = await supabase
@@ -70,14 +68,12 @@ export async function getMatches(roomId: string) {
 
 export async function recordSwipe(params: {
   roomId: string;
-  userId: string;
   mediaId: number;
   mediaType: MediaType;
   direction: "like" | "pass";
 }) {
   const { data, error } = await supabase.rpc("swipe_and_match", {
     room_id: params.roomId,
-    user_id: params.userId,
     media_id: params.mediaId,
     media_type: params.mediaType,
     direction: params.direction,
