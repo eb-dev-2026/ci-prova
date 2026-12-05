@@ -20,3 +20,31 @@ export async function createRoom(page: Page): Promise<string> {
 export const like = (page: Page) => page.getByRole("button", { name: "Like" });
 export const userId = (page: Page) =>
   page.evaluate(() => localStorage.getItem("watchmatch_guest_id"));
+
+// A realtime connection the test can cut and restore, like a dropped network.
+export async function cuttable(page: Page) {
+  const state = { blocked: false, open: [] as any[] };
+  await page.routeWebSocket(/realtime/, (ws) => {
+    if (state.blocked) {
+      ws.close();
+      return;
+    }
+    const server = ws.connectToServer();
+    state.open.push([ws, server]);
+  });
+  return {
+    cut() {
+      state.blocked = true;
+      for (const [ws, server] of state.open) {
+        server.close();
+        ws.close();
+      }
+      state.open = [];
+    },
+    restore() {
+      state.blocked = false;
+    },
+  };
+}
+
+export const matchModal = (page: Page) => page.getByText("IT'S A MATCH!");
