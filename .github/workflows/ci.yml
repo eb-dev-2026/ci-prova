@@ -38,7 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/ci_setup.sql
-      - run: psql "$DATABASE_URL" -f supabase/schema.sql 2>&1 | tee schema.log
+      - run: cat supabase/migrations/*.sql | psql "$DATABASE_URL" 2>&1 | tee schema.log
       - run: if grep ERROR schema.log; then exit 1; fi
       - run: psql "$DATABASE_URL" -H -c '\dt' >> $GITHUB_STEP_SUMMARY
 
@@ -55,7 +55,6 @@ jobs:
           cache: npm
       - uses: supabase/setup-cli@v3
       - run: supabase start
-      - run: psql postgres://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/schema.sql
       - run: echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(supabase status -o json | jq -r .ANON_KEY)" >> $GITHUB_ENV
       - run: npm ci
       - run: npx playwright install --with-deps chromium
