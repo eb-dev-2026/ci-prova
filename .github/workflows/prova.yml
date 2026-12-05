@@ -47,3 +47,26 @@ jobs:
       - run: npx playwright test -c .prova/playwright.config.ts
       - if: always()
         run: tail -50 app.log || true
+      - name: guide commands
+        if: always()
+        run: |
+          set +e
+          echo "== A anon swipe as user-b"
+          psql "$DB_URL" -c "set role anon" -c "select swipe_and_match(id, 'user-b', 900014, 'movie', 'like') from rooms where code = '9999'"
+          echo "== B anon read rooms"
+          psql "$DB_URL" -c "set role anon" -c "select code, host_id, guest_id from rooms where code = '9999'"
+          echo "== B2 anon update room"
+          psql "$DB_URL" -c "set role anon" -c "update rooms set status = 'closed' where code = '9999'"
+          psql "$DB_URL" -c "update rooms set status = 'active' where code = '9999'"
+          echo "== C signed-in stranger"
+          psql "$DB_URL" <<'SQL'
+          set role authenticated;
+          set request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111"}';
+          select auth.uid();
+          select count(*) from rooms;
+          select count(*) from matches;
+          SQL
+          echo "== D race test as owner"
+          DATABASE_URL="$DB_URL" bash supabase/tests/race_test.sh
+          echo "== E newest room and user"
+          psql "$DB_URL" -c "select code, host_id, guest_id from rooms order by created_at desc limit 1" -c "select id, is_anonymous from auth.users order by created_at desc limit 2"
