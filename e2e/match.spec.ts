@@ -5,9 +5,13 @@ test("two people match on the same movie", async ({ browser }) => {
   const guest = await (await browser.newContext()).newPage();
 
   await host.goto("/");
+  const live = host.waitForEvent("websocket").then((ws) =>
+    ws.waitForEvent("framereceived", (f) => /room-status.*Subscribed/.test(String(f.payload)))
+  );
   await host.getByRole("button", { name: "Create New Room" }).click();
   await expect(host.getByText("Waiting for your partner")).toBeVisible();
   const code = host.url().split("/").pop()!;
+  await live;
 
   await guest.goto("/");
   await guest.getByPlaceholder("4-digit room code").fill(code);
