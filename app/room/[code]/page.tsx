@@ -7,6 +7,7 @@ import TrailerModal from "@/components/TrailerModal";
 import MatchModal from "@/components/MatchModal";
 import { fetchDeck, fetchTrailerKey, type MediaItem } from "@/lib/tmdb";
 import {
+  getMatches,
   getOrCreateGuestId,
   getRoom,
   joinRoom,
@@ -91,13 +92,8 @@ export default function RoomPage() {
     const unsubscribe = subscribeToRoom(
       room.id,
       () => {},
-      (payload) => {
-        const match = payload.new;
-        const item = deckRef.current.find(
-          (d) => d.id === match.media_id && d.media_type === match.media_type
-        );
-        if (item) setMatchedItem(item);
-      }
+      (payload) => showMatch(payload.new),
+      syncMatches
     );
 
     return () => {
@@ -105,6 +101,22 @@ export default function RoomPage() {
       unsubscribe();
     };
   }, [room?.id, userId]);
+
+  function showMatch(match: { media_id: number; media_type: string }) {
+    const key = `watchmatch-match-${room.id}-${match.media_type}-${match.media_id}`;
+    const item = deckRef.current.find(
+      (d) => d.id === match.media_id && d.media_type === match.media_type
+    );
+    if (!item || localStorage.getItem(key)) return false;
+    localStorage.setItem(key, "shown");
+    setMatchedItem(item);
+    return true;
+  }
+
+  async function syncMatches() {
+    const matches = await getMatches(room.id);
+    matches.some(showMatch);
+  }
 
   async function handleSwipe(item: MediaItem, direction: "like" | "pass") {
     setCursor((c) => c + 1);
@@ -119,7 +131,7 @@ export default function RoomPage() {
         direction,
       });
 
-      if (matched) setMatchedItem(item);
+      if (matched) showMatch({ media_id: item.id, media_type: item.media_type });
     } catch (e) {
       console.error(e);
     }
@@ -206,8 +218,8 @@ export default function RoomPage() {
       {matchedItem && (
         <MatchModal
           item={matchedItem}
-          onClose={() => setMatchedItem(null)}
-          onKeepSwiping={() => setMatchedItem(null)}
+          onClose={() => { setMatchedItem(null); syncMatches(); }}
+          onKeepSwiping={() => { setMatchedItem(null); syncMatches(); }}
         />
       )}
     </main>

@@ -63,6 +63,11 @@ export async function getRoom(id: string) {
   return data;
 }
 
+export async function getMatches(roomId: string) {
+  const { data } = await supabase.from("matches").select("*").eq("room_id", roomId);
+  return data ?? [];
+}
+
 export async function recordSwipe(params: {
   roomId: string;
   userId: string;
@@ -84,7 +89,8 @@ export async function recordSwipe(params: {
 export function subscribeToRoom(
   roomId: string,
   onSwipe: (payload: any) => void,
-  onMatch: (payload: any) => void
+  onMatch: (payload: any) => void,
+  onLive: () => void
 ) {
   const channel = supabase
     .channel(`room-${roomId}`)
@@ -98,7 +104,9 @@ export function subscribeToRoom(
       { event: "INSERT", schema: "public", table: "matches", filter: `room_id=eq.${roomId}` },
       onMatch
     )
-    .subscribe();
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED") onLive();
+    });
 
   return () => {
     supabase.removeChannel(channel);
