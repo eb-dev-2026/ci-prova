@@ -50,8 +50,7 @@ const tr: Dictionary = {
     createFailed: "Oda oluşturulamadı.",
     invalidCode: "Lütfen 4 haneli oda kodunu girin.",
     joinFailed: "Odaya katılınamadı.",
-    roomNotFound: "Oda bulunamadı. Kodu kontrol edin veya yeni bir oda oluşturun.",
-    roomFull: "Bu oda dolu.",
+    roomNotFound: "Oda bulunamadı ya da dolu.",
     contentFailed: "İçerik yüklenemedi.",
   },
 };

@@ -48,8 +48,7 @@ const en = {
     createFailed: "Couldn't create the room.",
     invalidCode: "Please enter the 4-digit room code.",
     joinFailed: "Couldn't join the room.",
-    roomNotFound: "Room not found. Check the code or create a new room.",
-    roomFull: "This room is full.",
+    roomNotFound: "Room not found or already full.",
     contentFailed: "Couldn't load content.",
   },
 };

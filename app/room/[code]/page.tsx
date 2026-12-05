@@ -43,7 +43,7 @@ export default function RoomPage() {
         data = result.room;
         id = result.guestId;
       } catch (e: any) {
-        setError(e.message === "ROOM_FULL" ? t("errors.roomFull") : e.message === "ROOM_NOT_FOUND" ? t("errors.roomNotFound") : e.message ?? t("errors.roomNotFound"));
+        setError(e.message === "ROOM_NOT_FOUND" ? t("errors.roomNotFound") : e.message ?? t("errors.roomNotFound"));
         setLoading(false);
         return;
       }

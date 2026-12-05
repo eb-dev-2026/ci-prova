@@ -56,7 +56,8 @@ $$;
 
 create or replace function swipe_and_match(room_id uuid, media_id int, media_type text, direction text)
     returns boolean language sql security definer set search_path = public as $$
-    select swipe_and_match($1, auth.uid()::text, $2, $3, $4);
+    select swipe_and_match(id, auth.uid()::text, $2, $3, $4) from rooms
+    where id = $1 and auth.uid()::text in (host_id, guest_id);
 $$;
 
 revoke execute on function join_room(text, text) from public, anon, authenticated;
@@ -74,15 +75,12 @@ alter table swipes enable row level security;
 alter table matches enable row level security;
 alter table user_preferences enable row level security;
 
-create policy "public read rooms" on rooms for select using (true);
-create policy "public insert rooms" on rooms for insert with check (true);
-create policy "public update rooms" on rooms for update using (true);
-
-create policy "public read swipes" on swipes for select using (true);
-create policy "public insert swipes" on swipes for insert with check (true);
-
-create policy "public read matches" on matches for select using (true);
-create policy "public insert matches" on matches for insert with check (true);
+create policy "members read rooms" on rooms for select
+    using (auth.uid()::text in (host_id, guest_id));
+create policy "host creates room" on rooms for insert
+    with check (host_id = auth.uid()::text and guest_id is null);
+create policy "members read matches" on matches for select
+    using (auth.uid()::text in (user1_id, user2_id));
 
 create policy "users manage own preferences" on user_preferences
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);

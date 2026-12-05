@@ -10,16 +10,32 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npx -y supabase@latest start --workdir .prova -x studio,imgproxy,storage-api,edge-runtime,logflare,vector,postgres-meta,supavisor,mailpit
       - run: npx -y supabase@latest status --workdir .prova -o env | tee /dev/stderr | grep -E '^(API_URL|ANON_KEY|DB_URL)=' | tr -d '"' >> $GITHUB_ENV
-      - run: |
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
-          for f in supabase/migrations/*.sql; do psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$f"; done
+      - name: upgrade path (schema of the last recorded task + newer migrations)
+        run: |
+          git fetch -q --depth=50 origin ${{ github.ref_name }} || true
+          git show 950a327:supabase/schema.sql > /tmp/base.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f /tmp/base.sql
+          for f in $(ls supabase/migrations/*.sql | grep -v 20261205); do echo "== $f"; psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$f"; done
           psql "$DB_URL" -c "insert into rooms (code, host_id) values ('9999', 'user-a')"
+      - name: schema.sql builds from scratch and matches the upgrade path
+        run: |
+          FRESH="${DB_URL%/*}/fresh"
+          psql "$DB_URL" -c "create database fresh"
+          psql "$FRESH" -v ON_ERROR_STOP=1 -c "create publication supabase_realtime"
+          psql "$FRESH" -v ON_ERROR_STOP=1 -f supabase/schema.sql
+          Q="select 'policy', tablename, policyname, cmd, qual, with_check from pg_policies where schemaname = 'public' union all select 'function', p.proname, pg_get_function_identity_arguments(p.oid), p.prosecdef::text, md5(regexp_replace(p.prosrc, '\\s+', ' ', 'g')), array_to_string(p.proacl, ',') from pg_proc p where p.pronamespace = 'public'::regnamespace union all select 'index', tablename, indexname, '', indexdef, '' from pg_indexes where schemaname = 'public' order by 1, 2, 3"
+          psql "$DB_URL" -X -A -t -c "$Q" > /tmp/upgraded.txt
+          psql "$FRESH" -X -A -t -c "$Q" > /tmp/fresh.txt
+          cat /tmp/upgraded.txt
+          diff /tmp/upgraded.txt /tmp/fresh.txt && echo "SCHEMA MATCHES"
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm run build

@@ -51,7 +51,6 @@ export async function joinRoom(code: string) {
     .single();
 
   if (error || !room) throw new Error("ROOM_NOT_FOUND");
-  if (room.host_id !== guestId && room.guest_id !== guestId) throw new Error("ROOM_FULL");
 
   return { room, guestId };
 }

@@ -43,7 +43,7 @@ export default function RoomSetup() {
       await joinRoom(joinCode.trim());
       router.push(`/room/${joinCode.trim()}`);
     } catch (e: any) {
-      setError(e.message === "ROOM_FULL" ? t("errors.roomFull") : e.message === "ROOM_NOT_FOUND" ? t("errors.roomNotFound") : e.message ?? t("errors.joinFailed"));
+      setError(e.message === "ROOM_NOT_FOUND" ? t("errors.roomNotFound") : e.message ?? t("errors.joinFailed"));
       setLoading(false);
     }
   }

@@ -20,7 +20,7 @@ test("a third person sees room full", async ({ browser }) => {
   await expect(like(host)).toBeVisible();
   const third = await newUser(browser);
   await third.goto(`/room/${code}`);
-  await expect(third.getByText("This room is full.")).toBeVisible();
+  await expect(third.getByText("Room not found or already full.")).toBeVisible();
   // host and guest can still reload
   await guest.reload();
   await expect(like(guest)).toBeVisible();
@@ -37,7 +37,7 @@ test("two people joining at once: exactly one gets in", async ({ browser }) => {
     const b = await newUser(browser);
     await Promise.all([a.goto(`/room/${code}`), b.goto(`/room/${code}`)]);
     const state = async (p: typeof a) => {
-      await expect(like(p).or(p.getByText("This room is full."))).toBeVisible();
+      await expect(like(p).or(p.getByText("Room not found or already full."))).toBeVisible();
       return (await like(p).isVisible()) ? "in" : "full";
     };
     const sa = await state(a);
