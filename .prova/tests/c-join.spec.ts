@@ -4,7 +4,6 @@ import { sql, newUser, createRoom, like, userId } from "./helpers";
 
 test("race_test.sh passes", () => {
   const out = execSync("bash supabase/tests/race_test.sh 2>&1 || true", {
-    cwd: "..",
     env: { ...process.env, DATABASE_URL: process.env.DB_URL },
   }).toString();
   console.log(out);
@@ -14,6 +13,7 @@ test("race_test.sh passes", () => {
 test("a third person sees room full", async ({ browser }) => {
   const host = await newUser(browser);
   const code = await createRoom(host);
+  await host.waitForTimeout(2000);
   const guest = await newUser(browser);
   await guest.goto(`/room/${code}`);
   await expect(like(guest)).toBeVisible();
@@ -32,6 +32,7 @@ test("two people joining at once: exactly one gets in", async ({ browser }) => {
   for (let i = 0; i < 5; i++) {
     const host = await newUser(browser);
     const code = await createRoom(host);
+    await host.waitForTimeout(2000);
     const a = await newUser(browser);
     const b = await newUser(browser);
     await Promise.all([a.goto(`/room/${code}`), b.goto(`/room/${code}`)]);

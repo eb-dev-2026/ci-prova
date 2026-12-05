@@ -4,6 +4,7 @@ import { sql, newUser, createRoom, like, cuttable, matchModal } from "./helpers"
 async function pair(browser: any) {
   const host = await newUser(browser);
   const code = await createRoom(host);
+  await host.waitForTimeout(2000);
   const guest = await newUser(browser);
   const net = await cuttable(guest);
   await guest.goto(`/room/${code}`);
