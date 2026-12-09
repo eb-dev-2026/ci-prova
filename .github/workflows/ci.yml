@@ -1,4 +1,4 @@
-name: CI
+name: CI-CD
 on: pull_request
 
 permissions:
@@ -28,7 +28,7 @@ jobs:
     services:
       postgres:
         image: postgres:17
-        env:
+        env: 
           POSTGRES_PASSWORD: postgres
         ports:
           - 5432:5432
