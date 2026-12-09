@@ -1,13 +1,8 @@
 import { test, expect } from "@playwright/test";
+import { openRoom } from "./room";
 
 test("two people match on the same movie", async ({ browser }) => {
-  const host = await (await browser.newContext()).newPage();
-  const guest = await (await browser.newContext()).newPage();
-
-  await host.goto("/");
-  await host.getByRole("button", { name: "Create New Room" }).click();
-  await expect(host.getByText("Waiting for your partner")).toBeVisible();
-  const code = host.url().split("/").pop()!;
+  const { host, guest, code } = await openRoom(browser);
 
   await guest.goto("/");
   await guest.getByPlaceholder("4-digit room code").fill(code);
@@ -21,13 +16,7 @@ test("two people match on the same movie", async ({ browser }) => {
 });
 
 test("no match on a movie only one of them likes", async ({ browser }) => {
-  const host = await (await browser.newContext()).newPage();
-  const guest = await (await browser.newContext()).newPage();
-
-  await host.goto("/");
-  await host.getByRole("button", { name: "Create New Room" }).click();
-  await expect(host.getByText("Waiting for your partner")).toBeVisible();
-  const code = host.url().split("/").pop()!;
+  const { host, guest, code } = await openRoom(browser)
 
   await guest.goto("/");
   await guest.getByPlaceholder("4-digit room code").fill(code);
@@ -47,13 +36,7 @@ test("no match on a movie only one of them likes", async ({ browser }) => {
 });
 
 test("a friend can join from the shared link", async ({ browser }) => {
-  const host = await (await browser.newContext()).newPage();
-  const guest = await (await browser.newContext()).newPage();
-
-  await host.goto("/");
-  await host.getByRole("button", { name: "Create New Room" }).click();
-  await expect(host.getByText("Waiting for your partner")).toBeVisible();
-  const code = host.url().split("/").pop()!;
+  const { host, guest, code } = await openRoom(browser)
 
   await guest.goto("/room/" + code);
 
