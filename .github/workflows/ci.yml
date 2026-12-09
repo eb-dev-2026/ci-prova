@@ -41,3 +41,28 @@ jobs:
       - run: psql "$DATABASE_URL" -f supabase/schema.sql 2>&1 | tee schema.log
       - run: if grep ERROR schema.log; then exit 1; fi
       - run: psql "$DATABASE_URL" -H -c '\dt' >> $GITHUB_STEP_SUMMARY
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v3
+      - run: supabase start
+      - run: psql postgres://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOp=1 -f supabase/schema.sql
+      - run: echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(supabase status -o json | jq -r .ANON_KEY)" >> $GITHUB_ENV
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
