@@ -28,7 +28,8 @@ WatchMatch is a web app where two people join a shared room, swipe through movie
    NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
    ```
 
-   Run `supabase/schema.sql` in the Supabase SQL Editor to create the tables.
+The database is built from the files in `supabase/migrations`. They are
+applied automatically when a pull request is merged into `main`.
 
 3. Start the dev server:
 
