@@ -32,3 +32,8 @@ next-env.d.ts
 *.pem
 .idea/
 .vscode/
+# Playwright
+/test-results/
+/playwright-report/
+/supabase/.branches/
+/supabase/.temp/
